@@ -1,9 +1,44 @@
 from clans import Clan
 from permutations import Permutation
 from stable.partitions import Partition
+from stable.utils import schur
 from signed import SignedPermutation
 from even import EvenSignedPermutation
 from tests.test_kn import subsets
+from schubert import Schubert
+
+
+def test_noncrossing_a(n=6):
+    def dperm(iset):
+        oneline = sorted(set(range(1, n + 1)) - iset) + sorted(iset)
+        return Permutation(*oneline).inverse()
+
+    c = [a for a in Clan.all_a(n) if a.is_noncrossing()]
+    for a in c:
+        plus, minus = a.sign_sets()
+        right = {b for (a, b) in a.pairs()}
+        p = right | plus
+        q = right | minus
+
+        u = dperm(p)
+        v = dperm(q)
+        expected = Schubert.get(u) * Schubert.get(v)
+        actual = a.schubert()
+        assert actual == expected
+
+        pc = set(range(1, n + 1)) - p
+        qc = set(range(1, n + 1)) - q
+        lam = Partition.transpose(tuple(reversed([a - i - 1 for (i, a) in enumerate(sorted(pc))])))
+        mu = Partition.transpose(tuple(reversed([a - i - 1 for (i, a) in enumerate(sorted(qc))])))
+        
+        actual = 0
+        for nu, c in a.stanley().dictionary.items():
+            actual += schur(n, nu) * c
+        expected = schur(n, lam) * schur(n, mu)
+        print(p, pc, lam, '==', u.inverse().shape().tuple())
+        print(q, qc, mu, '==', v.inverse().shape().tuple())
+        print()
+        assert actual == expected
 
 
 def test_mobius(n=3):

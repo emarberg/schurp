@@ -1,6 +1,133 @@
 from clans import Clan
 from permutations import Permutation
 from signed import SignedPermutation
+from stable.partitions import Partition
+from stable.tableaux import nchoosek
+
+def eftest(kk=10):
+    def e(n):
+        ans = 0
+        for m in range(0, n + 1, 2):
+            ans += nchoosek(n, m) * nchoosek(n - m, (n - m) // 2)
+        return ans
+
+    def o(n):
+        ans = 0
+        for m in range(1, n + 1, 2):
+            ans += nchoosek(n, m) * nchoosek(n - m, (n - m) // 2)
+        return ans
+
+    def t(n):
+        return e(n) + o(n)
+
+    def exp_t(n):
+        return len([w for w in SignedPermutation.involutions(n) if w.is_vexillary()])
+
+    def exp_d1(n):
+        return len([w for w in SignedPermutation.involutions(n, dtype=True) if w.is_vexillary() or w.star().is_vexillary()])
+
+    def exp_d2(n):
+        return len([w for w in SignedPermutation.involutions(n, dtype=True, twisted=True) if w.is_vexillary() or w.star().is_vexillary()])
+
+    print(' t =', [t(n) for n in range(1, kk + 1)])
+    print(' ? =', [exp_t(n) for n in range(1, kk + 1)])
+    print('d1 =', [(2*e(n) - t(n-1)) for n in range(1, kk + 1)])
+    print(' ? =', [exp_d1(n) for n in range(1, kk + 1)])
+    print('d2 =', [(2*o(n) - t(n-1)) for n in range(1, kk + 1)])
+    print(' ? =', [exp_d2(n) for n in range(1, kk + 1)])
+
+
+def lambdaPartition(i, n):
+    k = n - len(i)
+    lam = tuple(k + a - b + 1 for (a, b) in enumerate(sorted(i)))
+    tra = Partition.transpose(lam)
+    return lam, tra
+
+
+def vB(n):
+    oneline = []
+    for i in range(1, n +1):
+        if i % 2 != 0 and i == n:
+            oneline.append(-n)
+        elif i % 2 != 0:
+            oneline.append(-i - 1)
+        else:
+            oneline.append(-i + 1)
+    return SignedPermutation(*oneline)
+
+
+def print_vexillary(w):
+    n = w.rank
+
+    s = [i for i in range(1, n + 1) if w(i) < -i]
+    s += s
+    s += [i for i in range(1, n + 1) if w(i) == -i]
+    s = list(reversed(sorted(s)))
+
+    aset = set()
+    bset = set()
+    for i in range(1, 1 + len(s)):
+        if i % 2 != 0:
+            aset.add(s[i - 1])
+        else:
+            bset.add(s[i - 1])
+
+    acomp = set(range(1, n + 1)) - aset
+    bcomp = set(range(1, n + 1)) - bset
+
+    ell = w.ell_zero()
+    if ell % 2 == 0:
+        iset = {n + 1 - a for a in aset} | {n + 1} | {n + 1 + b for b in bcomp}
+        jset = {n + 1 - b for b in bset} | {n + a for a in acomp}
+    else:
+        iset = {n + 1 - a for a in aset} | {n + 1 + b for b in bcomp}
+        jset = {n + 1 - a for a in aset} | {n + b for b in bcomp}
+    
+    print('w =', w)
+    print()
+    print('A =', aset) #, 'A^c =', acomp)
+    print('B =', bset)#, 'B^c =', bcomp)
+    print('I =', iset)
+    print('J =', jset)
+    print()
+    print('lambda_I^{2n+1} =', lambdaPartition(iset, 2 * n + 1))
+    print('lambda_J^{2n} =', lambdaPartition(jset, 2 * n))
+
+
+def print_dvex(w, twist):
+    n = w.rank
+
+    if twist:
+        w = SignedPermutation.s_i(0, n) * w
+
+    s = [i for i in range(1, n + 1) if w(i) < -i]
+    s += s
+    s += [i for i in range(1, n + 1) if w(i) == -i]
+    s = list(reversed(sorted(s)))
+
+    aset = set()
+    bset = set()
+    for i in range(1, 1 + len(s)):
+        if i % 2 != 0:
+            aset.add(s[i - 1])
+        else:
+            bset.add(s[i - 1])
+
+    acomp = set(range(1, n + 1)) - aset
+    bcomp = set(range(1, n + 1)) - bset
+
+    kset = {n + 1 - b for b in bset} | {n + a for a in acomp}
+    lset = {n + 1 - a for a in aset} | {n + b for b in bcomp}
+
+    print('w =', w)
+    print()
+    print('A =', aset) #, 'A^c =', acomp)
+    print('B =', bset)#, 'B^c =', bcomp)
+    print('L =', lset)
+    print('K =', kset)
+    print()
+    print('lambda_K^{2n} =', lambdaPartition(kset, 2 * n))
+    print('lambda_L^{2n} =', lambdaPartition(lset, 2 * n))
 
 
 def test(slow=False):

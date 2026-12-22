@@ -205,6 +205,29 @@ class Clan:
         filename = folder + '_'+ 'n' + str(n) + '_' + str(len(clans))
         cls._draw(clans, folder, filename)
 
+    def schubert(self):
+        from schubert import Schubert, GrothendieckB, GrothendieckC, GrothendieckD
+
+        def getitems(w):
+            if self.family == self.TYPE_A:
+                return Schubert.get(w)
+            elif self.family in [self.TYPE_B, self.TYPE_C2]:
+                return GrothendieckC.get(w).set_variable(0, 0)
+            elif self.family in [self.TYPE_C1]:
+                return GrothendieckB.get(w).set_variable(0, 0)
+            elif self.family in [self.TYPE_D1, self.TYPE_D2, self.TYPE_D3]:
+                return GrothendieckD.get(w).set_variable(0, 0)
+            else:
+                raise Exception
+
+        a = list(self.get_atoms())
+        w = a[0]
+
+        ans = 2**self.weyl_group_weight(w) * getitems(w)
+        for w in a[1:]:
+            ans += 2**self.weyl_group_weight(w) * getitems(w)
+        return ans
+
     def stanley(self): 
 
         def getitems(w):

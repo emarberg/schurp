@@ -49,6 +49,10 @@ class SignedMixin:
     def ell_zero(self):
         return len([i for i in range(1, self.rank + 1) if self(i) < 0])
 
+    def star(self):
+        t = self.s_i(0, self.rank)
+        return t * self * t
+
     @classmethod
     def one_fpf(cls, n):
         if n % 2 == 0:
@@ -96,6 +100,9 @@ class SignedMixin:
         t = lambda x: (x + n + 1) if x < 0 else x + n
         oneline = [t(self(i)) for i in range(-n, n + 1) if i != 0]
         return Permutation(*oneline)
+
+    def is_vexillary(self):
+        return self.embedded_permutation().is_vexillary()
 
     def print_rothe_diagram(self, french=False, sep='.'):
         self.embedded_permutation().print_rothe_diagram(french, sep)
